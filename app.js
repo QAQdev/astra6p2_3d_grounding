@@ -862,27 +862,6 @@
       { id: "special", label: t("gt_f_spec"), ids: ["01", "09", "12"] },
     ];
 
-    function renderCrossMatrix(mat) {
-      return `
-        <div class="gt-matrix-card">
-          <h4>${esc(mat.title)}</h4>
-          <div class="table-scroll-wrap">
-            <table class="gt-table num">
-              <thead><tr>${mat.headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
-              <tbody>
-                ${mat.rows
-                  .map(
-                    (r) => `<tr><td>${esc(r.label)}</td>${r.cells
-                      .map((cell) => `<td>${cell.hit ? `<span class="gt-hit">${esc(cell.v)}</span>` : esc(cell.v)}</td>`)
-                      .join("")}</tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>`;
-    }
-
     function paintRows() {
       const activeF = filters.find((f) => f.id === STATE.gtFilter) || filters[0];
       const rows = (gt.cases_summary || []).filter((r) => !activeF.ids || activeF.ids.includes(r.id));
@@ -949,23 +928,6 @@
             <tbody id="gt-overview-tbody"></tbody>
           </table>
         </div>
-
-        <details class="points-fold">
-          <summary>
-            <span>${esc(t("gt_matrix_fold"))}</span>
-            <span class="mono" style="font-size:11.5px;color:var(--cobalt)">${esc(t("gt_expand"))}</span>
-          </summary>
-          <div class="gt-method-drawer">
-            <p class="gt-integrity-line"><strong>${esc(t("gt_integrity"))}</strong>${esc(gt.integrity_summary)}</p>
-            <div class="gt-matrix-grid">
-              ${renderCrossMatrix(gt.cross_check_arm)}
-              ${renderCrossMatrix(gt.cross_check_bowl)}
-            </div>
-            <ul class="gt-method-list">
-              ${(gt.method_notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}
-            </ul>
-          </div>
-        </details>
       </div>
     `;
 
