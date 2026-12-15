@@ -50,6 +50,8 @@ window.ASTRA_I18N = (() => {
       footer_sub: "11 组评测案例 · 全部原始标定图与三维轨迹可在线核验",
       footer_appendix: "收录口径与附录",
       footer_top: "回到页首 ↑",
+      cite_h2: "引用 / Citation",
+      cite_copy: "复制 BibTeX",
       // Case Page
       back_all: "← 全部案例",
       prev_case: "← 上一题：",
@@ -221,6 +223,8 @@ window.ASTRA_I18N = (() => {
       footer_sub: "11 Benchmark Cases · Interactive Grounding CoT, 3D Trajectories & GT Audits",
       footer_appendix: "Scope & Appendix",
       footer_top: "Back to Top ↑",
+      cite_h2: "Citation",
+      cite_copy: "Copy BibTeX",
       // Case Page
       back_all: "← All Cases",
       prev_case: "← Prev: ",

@@ -3589,3 +3589,16 @@ html[lang="en"] .lang-btn .lang-en { display: inline; }
     grid-template-columns: 1fr;
   }
 }
+
+/* BibTeX Citation Block */
+.bibtex-pre {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--bg-hero);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-body);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}

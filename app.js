@@ -556,6 +556,25 @@
         <div class="container" id="gt-overview-mount"></div>
       </section>
 
+      <!-- 5.5. Editorial Band: BibTeX Citation -->
+      <section class="band-ivory" id="sec-cite" style="border-bottom:none;padding-top:0">
+        <div class="container">
+          <h2 class="band-h2">${esc(t("cite_h2"))}</h2>
+          <div class="studio-card cite-card">
+            <div class="studio-card-head">
+              <span class="mono" style="font-size:12px;color:var(--ink-secondary)">BibTeX</span>
+              <button class="s-btn" id="copy-bibtex-btn" type="button">${esc(t("cite_copy"))}</button>
+            </div>
+            <pre class="bibtex-pre"><code id="bibtex-code">@misc{cheng2026astra3dgrounding,
+  author       = {Zhenglin Cheng and Jun Xie},
+  title        = {GPT-6.2 Astra 3D Grounding: Millimeter-Level 3D Motion Reasoning from Raw Video Pixels},
+  year         = {2026},
+  howpublished = {\\url{https://zhenglin-cheng.com/astra6p2_3d_grounding/}}
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
       <!-- 6. Quiet Obsidian Closing Band -->
       <footer class="band-dark-footer">
         <div class="container">
@@ -657,6 +676,16 @@
       $("#appendix-body").innerHTML = renderMarkdown(notesMd);
       $("#appendix-modal").hidden = false;
     });
+
+    const copyBibBtn = $("#copy-bibtex-btn");
+    if (copyBibBtn) {
+      copyBibBtn.addEventListener("click", () => {
+        const txt = $("#bibtex-code")?.textContent || "";
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+        copyBibBtn.textContent = t("copied");
+        setTimeout(() => { copyBibBtn.textContent = t("cite_copy"); }, 1600);
+      });
+    }
 
     $$("#stage-pills .stage-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
