@@ -3202,13 +3202,13 @@ h1, h2, h3, h4, p, figure { margin: 0; }
 html[lang="en"] .lang-btn .lang-zh { display: none; }
 html[lang="en"] .lang-btn .lang-en { display: inline; }
 
-/* Smooth Hero video fade-in & CoT peek hover */
+/* Smooth Hero video fade-in (opacity-only, zero scale/position shift) */
 @keyframes reelFadeIn {
-  from { opacity: 0.35; transform: scale(0.992); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }
 .cinema-feature-stage.reel-stage video {
-  animation: reelFadeIn 0.28s ease-out;
+  animation: reelFadeIn 0.2s ease-out;
 }
 .cinema-peek-item {
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
