@@ -708,14 +708,99 @@
       el.addEventListener("pointerenter", () => prefetchCase(el.dataset.prefetchCase), { passive: true });
       el.addEventListener("focus", () => prefetchCase(el.dataset.prefetchCase), { passive: true });
     });
-    $$("[data-card-cot]", mount).forEach((th) => {
-      th.addEventListener("click", () => { STATE.pendingCoTIdx = Number(th.dataset.cardCot); });
+
+    $$(".case-card", mount).forEach((card) => {
+      const media = $(".card-media", card);
+      const img = media ? $("img", media) : null;
+      const overlay = media ? $(".card-media-overlay", media) : null;
+      const badge = media ? $(".card-media-badge", media) : null;
+      const resetBtn = media ? $(".card-media-reset", media) : null;
+      const strip = $(".card-cot-strip", card);
+      const thumbs = $$(".card-cot-thumb", card);
+
+      const setCardPreview = (ni) => {
+        if (!media || !img) return;
+        if (ni === null) {
+          img.src = media.dataset.coverSrc || img.src;
+          img.alt = media.dataset.coverAlt || "";
+          media.classList.remove("is-cot-preview");
+          if (overlay) overlay.hidden = true;
+          if (strip) strip.classList.remove("has-active");
+          thumbs.forEach((tEl) => {
+            tEl.classList.remove("is-active");
+            tEl.setAttribute("aria-pressed", "false");
+          });
+          delete card.dataset.activeCot;
+          return;
+        }
+        const th = thumbs[ni];
+        if (!th) return;
+        const src = th.dataset.cotSrc;
+        if (src) img.src = src;
+        img.alt = `${th.dataset.cotId || ""} · ${th.dataset.cotLabel || ""}`;
+        media.classList.add("is-cot-preview");
+        if (badge) badge.textContent = `${th.dataset.cotId || ""} · ${th.dataset.cotLabel || ""}`;
+        if (overlay) overlay.hidden = false;
+        if (strip) strip.classList.add("has-active");
+        thumbs.forEach((tEl, ti) => {
+          const active = ti === ni;
+          tEl.classList.toggle("is-active", active);
+          tEl.setAttribute("aria-pressed", String(active));
+        });
+        card.dataset.activeCot = String(ni);
+      };
+
+      if (strip) {
+        strip.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      }
+
+      thumbs.forEach((th, ni) => {
+        th.addEventListener("pointerenter", () => {
+          if (!th._preloaded && th.dataset.cotSrc) {
+            th._preloaded = true;
+            const im = new Image();
+            im.src = th.dataset.cotSrc;
+          }
+        }, { passive: true });
+
+        const toggleThumb = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (card.dataset.activeCot === String(ni)) setCardPreview(null);
+          else setCardPreview(ni);
+        };
+        th.addEventListener("click", toggleThumb);
+        th.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") toggleThumb(e);
+        });
+      });
+
+      if (resetBtn) {
+        const doReset = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCardPreview(null);
+        };
+        resetBtn.addEventListener("click", doReset);
+        resetBtn.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") doReset(e);
+        });
+      }
+
+      card.addEventListener("click", () => {
+        STATE.pendingCoTIdx = card.dataset.activeCot != null ? Number(card.dataset.activeCot) : null;
+      });
     });
   }
 
   function renderCaseCard(c) {
     const stripNodes = (c.cot_nodes || []).slice(0, 4);
     const gCount = c.gallery_count ?? (c.gallery ? c.gallery.length : 0);
+    const coverSrc = c.thumb_webp || c.thumb;
+    const resetTitle = I18N.isEn() ? "Back to cover" : "恢复封面图";
     return `
       <a class="case-card" href="#/case/${c.id}" data-prefetch-case="${c.id}">
         <div class="card-header-strip">
@@ -726,8 +811,12 @@
               : `<span>${gCount} ${I18N.isEn() ? "frames" : "图过程"}</span>`
           }
         </div>
-        <div class="card-media">
-          <img loading="lazy" decoding="async" src="${c.thumb_webp || c.thumb}" alt="${esc(cTitle(c))}" />
+        <div class="card-media" data-cover-src="${coverSrc}" data-cover-alt="${esc(cTitle(c))}">
+          <img loading="lazy" decoding="async" src="${coverSrc}" alt="${esc(cTitle(c))}" />
+          <div class="card-media-overlay" hidden>
+            <span class="card-media-badge"></span>
+            <span class="card-media-reset" role="button" tabindex="0" aria-label="${esc(resetTitle)}" title="${esc(resetTitle)}">×</span>
+          </div>
         </div>
         ${
           stripNodes.length
@@ -735,8 +824,8 @@
                 ${stripNodes
                   .map(
                     (n, ni) => `
-                  <div class="card-cot-thumb" data-card-cot="${ni}" title="${esc(n.id)} · ${esc(I18N.cotLabel(n.short_label))}">
-                    <img loading="lazy" decoding="async" src="${n.image?.src_sm || n.image?.src || c.thumb_webp || c.thumb}" alt="${esc(I18N.cotLabel(n.short_label))}" />
+                  <div class="card-cot-thumb" role="button" tabindex="0" aria-pressed="false" data-card-cot="${ni}" data-cot-src="${n.image?.src_md || n.image?.src || coverSrc}" data-cot-id="${esc(n.id)}" data-cot-label="${esc(I18N.cotLabel(n.short_label))}" title="${esc(n.id)} · ${esc(I18N.cotLabel(n.short_label))}">
+                    <img loading="lazy" decoding="async" src="${n.image?.src_sm || n.image?.src || coverSrc}" alt="${esc(I18N.cotLabel(n.short_label))}" />
                     <span>${esc(n.id)}</span>
                   </div>`
                   )

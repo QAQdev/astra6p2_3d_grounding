@@ -777,7 +777,7 @@ h1, h2, h3, h4, p, figure { margin: 0; }
   object-fit: cover;
   transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.case-card:hover .card-media img { transform: scale(1.03); }
+.case-card:hover .card-media:not(.is-cot-preview) img { transform: scale(1.03); }
 
 .card-body {
   padding: 16px 18px 18px;
@@ -3246,17 +3246,99 @@ html[lang="en"] .lang-btn .lang-en { display: inline; }
 .case-card .card-media img {
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.case-card:hover .card-media img {
+.case-card:hover .card-media:not(.is-cot-preview) img {
   transform: scale(1.03);
 }
+.card-media.is-cot-preview {
+  background: #0d1015;
+}
+.card-media.is-cot-preview img,
+.case-grid.cols-1 .card-media.is-cot-preview img {
+  object-fit: contain;
+  transform: none;
+}
+.card-media-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card-media-overlay[hidden] {
+  display: none;
+}
+.card-media-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 17, 22, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.card-media-reset {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(14, 17, 22, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.card-media-reset:hover {
+  background: rgba(0, 113, 227, 0.92);
+  transform: scale(1.06);
+}
+.card-cot-strip {
+  cursor: default;
+}
 .card-cot-thumb {
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+.card-cot-strip.has-active .card-cot-thumb:not(.is-active) {
+  opacity: 0.72;
+}
+.card-cot-strip.has-active .card-cot-thumb:not(.is-active):hover {
+  opacity: 1;
 }
 .card-cot-thumb:hover {
   transform: translateY(-2px) scale(1.04);
   border-color: var(--cobalt);
   box-shadow: 0 4px 10px rgba(0, 113, 227, 0.22);
   z-index: 2;
+}
+.card-cot-thumb.is-active {
+  border-color: var(--cobalt);
+  border-width: 1.5px;
+  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.26);
+  transform: translateY(-1px);
+  z-index: 2;
+}
+.card-cot-thumb.is-active span {
+  background: var(--cobalt);
+  color: #ffffff;
 }
 
 /* Stateful 3D Coverflow hardware acceleration & zoom hint */
