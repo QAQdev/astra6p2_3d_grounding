@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+_tmp_*/
+build_site.py
+build_hero_reels.py
+optimize_assets.py
+integrate_gt_report.py

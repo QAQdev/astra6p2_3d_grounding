@@ -1,0 +1,30 @@
+{
+  "lift": {
+    "frame": 58,
+    "interval": [
+      57,
+      59
+    ]
+  },
+  "shared_start": {
+    "frame": 129,
+    "interval": [
+      127,
+      131
+    ]
+  },
+  "giver_release": {
+    "frame": 143,
+    "interval": [
+      142,
+      144
+    ]
+  },
+  "lowered": {
+    "frame": 210,
+    "interval": [
+      209,
+      211
+    ]
+  }
+}
