@@ -467,6 +467,11 @@
         <div class="container">
           <h1>${esc(t("hero_h1"))}</h1>
           <p class="h1-sub">${esc(t("hero_sub"))}</p>
+          <div class="hero-authors" aria-label="Authors">
+            <span>Zhenglin Cheng</span>
+            <span class="author-sep" aria-hidden="true">·</span>
+            <span>Jun Xie</span>
+          </div>
           <div class="hero-pills">
             <a class="resource-pill cobalt" href="#/case/11">${esc(t("hero_cta_cot"))}</a>
             <button class="resource-pill" type="button" id="hero-scroll-cases">${esc(t("hero_cta_cases"))}</button>
@@ -557,6 +562,7 @@
           <div class="footer-bottom-bar" style="margin-top:0;padding-top:0;border-top:none">
             <div>
               <strong style="color:var(--ink-light);font-weight:500">${esc(t("footer_brand"))}</strong>
+              <span style="margin-left:12px">Zhenglin Cheng · Jun Xie</span>
               <span style="margin-left:12px">${esc(t("footer_sub"))}</span>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">

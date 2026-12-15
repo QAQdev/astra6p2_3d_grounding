@@ -376,6 +376,22 @@ h1, h2, h3, h4, p, figure { margin: 0; }
   font-family: var(--font-mono);
   margin-left: 2px;
 }
+.hero-authors {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: -4px auto 22px;
+}
+.hero-authors .author-sep {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
 .hero-pills {
   display: flex;
   justify-content: center;
@@ -2664,6 +2680,7 @@ h1, h2, h3, h4, p, figure { margin: 0; }
   .hero-academic { padding: 34px 0 28px; }
   .hero-academic h1 { font-size: clamp(1.85rem, 6.8vw, 2.5rem); }
   .hero-academic .h1-sub { font-size: 15px; line-height: 1.62; }
+  .hero-authors { font-size: 14.5px; margin: -4px auto 18px; }
   .hero-pills { gap: 8px; }
   .resource-pill { padding: 9px 15px; font-size: 13.5px; }
 
