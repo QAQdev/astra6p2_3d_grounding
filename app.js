@@ -11,6 +11,7 @@
     caseCache: {},
     trajCache: {},
     pointsCache: {},
+    labCache: {},
     svgCache: {},
     codeCache: {},
     activeCleanup: null,
@@ -859,7 +860,7 @@
       { id: "arm", label: t("gt_f_arm"), ids: ["01", "02", "03", "04", "05", "06"] },
       { id: "model", label: t("gt_f_model"), ids: ["07", "08"] },
       { id: "bowl", label: t("gt_f_bowl"), ids: ["10", "11", "12"] },
-      { id: "special", label: t("gt_f_spec"), ids: ["01", "09", "12"] },
+      { id: "special", label: t("gt_f_spec"), ids: ["01", "12"] },
     ];
 
     function paintRows() {
@@ -1038,13 +1039,18 @@
     // Guard against rapid route switches while fetching
     if (window.location.hash !== `#/case/${caseId}`) return;
 
+    const ch3Mobile = c.has_cot_lab ? t("m_ch3_lab") : c.has_rim_lab ? t("m_ch3_rim") : c.two_version_compare ? t("m_ch3_cmp") : c.overlay_type === "svg" ? t("m_ch3_svg") : t("m_ch3_img");
+    const ch3Nav = c.has_cot_lab ? t("nav_ch3_lab") : c.has_rim_lab ? t("nav_ch3_rim") : c.two_version_compare ? t("nav_ch3_cmp") : c.overlay_type === "svg" ? t("nav_ch3_svg") : t("nav_ch3_img");
+    const ch3H2 = c.has_cot_lab ? t("ch3_h2_lab") : c.has_rim_lab ? t("ch3_h2_rim") : c.two_version_compare ? t("ch3_h2_cmp") : c.overlay_type === "svg" ? t("ch3_h2_svg") : t("ch3_h2_img");
+    const ch3Desc = c.has_cot_lab ? t("ch3_desc_lab") : c.has_rim_lab ? t("ch3_desc_rim") : c.two_version_compare ? t("ch3_desc_cmp") : c.overlay_type === "svg" ? t("ch3_desc_svg") : t("ch3_desc_img");
+
     app.innerHTML = `
       <!-- Mobile / Tablet Sticky Chapter Navigation Bar (shown when <= 1120px) -->
       <nav class="mobile-chapter-bar" aria-label="Chapter Navigation">
         <div class="mobile-chapter-inner">
           <button class="m-chap-pill active" type="button" data-scroll="sec-cot"><b>01</b> ${esc(t("m_ch1"))}</button>
           <button class="m-chap-pill" type="button" data-scroll="sec-studio"><b>02</b> ${esc(t("m_ch2"))}</button>
-          <button class="m-chap-pill" type="button" data-scroll="sec-reproj"><b>03</b> ${esc(c.overlay_type === "svg" ? t("m_ch3_svg") : t("m_ch3_img"))}</button>
+          <button class="m-chap-pill" type="button" data-scroll="sec-reproj"><b>03</b> ${esc(ch3Mobile)}</button>
           <button class="m-chap-pill" type="button" data-scroll="sec-docs"><b>04</b> ${esc(t("m_ch4"))}</button>
         </div>
       </nav>
@@ -1054,7 +1060,7 @@
         <aside class="side-rail">
           <div class="side-nav-card">
             <div class="side-nav-top">
-              <span>CASE ${c.id} / 12</span>
+              <span>CASE ${c.id} · ${idx + 1}/${cases.length}</span>
               <span id="side-pct">0%</span>
             </div>
             <div class="side-progress-track">
@@ -1063,7 +1069,7 @@
             <nav class="side-nav-links">
               <a class="side-nav-link active" href="javascript:void(0)" data-scroll="sec-cot"><span class="sn-num">01</span><span>${esc(t("nav_ch1"))}</span></a>
               <a class="side-nav-link" href="javascript:void(0)" data-scroll="sec-studio"><span class="sn-num">02</span><span>${esc(t("nav_ch2"))}</span></a>
-              <a class="side-nav-link" href="javascript:void(0)" data-scroll="sec-reproj"><span class="sn-num">03</span><span>${esc(c.overlay_type === "svg" ? t("nav_ch3_svg") : t("nav_ch3_img"))}</span></a>
+              <a class="side-nav-link" href="javascript:void(0)" data-scroll="sec-reproj"><span class="sn-num">03</span><span>${esc(ch3Nav)}</span></a>
               <a class="side-nav-link" href="javascript:void(0)" data-scroll="sec-docs"><span class="sn-num">04</span><span>${esc(t("nav_ch4"))}</span></a>
             </nav>
           </div>
@@ -1114,11 +1120,11 @@
             <div class="studio-card" id="sync-studio-mount"></div>
           </section>
 
-          <!-- CHAPTER 03: INTERACTIVE BEFORE/AFTER CURTAIN WIPE -->
+          <!-- CHAPTER 03: INTERACTIVE BEFORE/AFTER CURTAIN WIPE OR 3-CAM LAB -->
           <section class="case-section" id="sec-reproj">
             <div class="sec-head">
-              <h2>${esc(c.overlay_type === "svg" ? t("ch3_h2_svg") : t("ch3_h2_img"))}</h2>
-              <p class="sec-desc">${esc(c.overlay_type === "svg" ? t("ch3_desc_svg") : t("ch3_desc_img"))}</p>
+              <h2>${esc(ch3H2)}</h2>
+              <p class="sec-desc">${esc(ch3Desc)}</p>
             </div>
             <div class="studio-card" id="reproj-mount"></div>
           </section>
@@ -1185,7 +1191,8 @@
     const c2 = mountSyncVideoStudio(c, trajData);
     if (c2) cleanups.push(c2);
 
-    mountReprojLab(c, pointsData);
+    const c3 = mountReprojLab(c, pointsData);
+    if (c3) cleanups.push(c3);
     const docsApi = mountDocsTabs(c);
 
     const heroGtBtn = $("#hero-gt-jump");
@@ -1839,9 +1846,690 @@
     return stopAuto;
   }
 
-  /* ==================== MODULE 4: Interactive Before / After Curtain Wipe (2D Pixels <-> 3D Reprojection) ==================== */
+  /* ==================== MODULE 4: Interactive Before / After Curtain Wipe & Case 10 3-Cam CoT Lab ==================== */
+  function mountCase10CotLab(mount, c) {
+    let activeTab = "calib";
+    let showObs = true, showFit = true, showRef = true, showProj = true;
+    let curFrame = 125;
+    let timer = null;
+    let destroyed = false;
+
+    const isEn = I18N.isEn();
+    const compareRows = [0, 40, 55, 64, 80, 94, 112, 125, 137, 145, 155, 175, 191, 209, 216, 238];
+    const events = isEn
+      ? [[0, "Rest"], [58, "Lift-off"], [125, "Occluded"], [129, "Shared"], [143, "Release"], [150, "Tilt Flip"], [210, "Placed"]]
+      : [[0, "静置"], [58, "离桌"], [125, "夹指遮挡"], [129, "共持"], [143, "松开"], [150, "换向"], [210, "放下"]];
+
+    const subImgs = c.submission_imgs || [];
+    const subItems = subImgs.map((s) => ({ src: s.src, label: s.label, caption: s.caption }));
+
+    mount.innerHTML = `
+      <div class="studio-card-head">
+        <div class="seg-tray" id="lab10-tabs">
+          <button class="s-btn active" type="button" data-lab-tab="calib">${esc(t("lab_t1"))}</button>
+          <button class="s-btn" type="button" data-lab-tab="seg">${esc(t("lab_t2"))}</button>
+          <button class="s-btn" type="button" data-lab-tab="compare">${esc(t("lab_t3"))}</button>
+          <button class="s-btn" type="button" data-lab-tab="proj">${esc(t("lab_t4"))}</button>
+        </div>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-muted)">${isEn ? "252 frames · 24 fps · Live recomputation" : "252 帧 · 24 fps · 实录复算交互"}</span>
+      </div>
+
+      <div class="lab10-body" id="lab10-body">
+        <div class="lab10-loading" id="lab10-loading">
+          <div class="spinner" style="width:24px;height:24px;border-width:2px"></div>
+          <span>${esc(t("lab_loading"))}</span>
+        </div>
+
+        <!-- TAB 1: 3-Camera Calibration -->
+        <div class="lab10-pane" data-lab-pane="calib" hidden>
+          <div class="lab10-toolbar">
+            <div class="seg-tray">
+              <button class="s-btn amber active" type="button" id="lab-tog-obs">${esc(t("lab_obs"))}</button>
+              <button class="s-btn active" type="button" id="lab-tog-fit">${esc(t("lab_fit"))}</button>
+              <button class="s-btn active" type="button" id="lab-tog-ref">${esc(t("lab_ref"))}</button>
+            </div>
+            <span class="mono lab10-meta">${isEn ? "f = 1,274 / 252 / 249 px · 670 mm baseline · 144/143/109/115 ray pts" : "焦距 ≈ 1,274 / 252 / 249 px · A–B 间距 670 mm · 144/143/109/115 候选点"}</span>
+          </div>
+          <div class="lab10-canvas-wrap">
+            <canvas id="lab-c0" width="1120" height="666"></canvas>
+          </div>
+          <p class="lab10-note">${isEn
+            ? "Top: Fixed camera frame 125 (both A & B circles uncovered). Bottom: Wrist 1 frame 0 (circle B) and Wrist 2 frame 78 (circle A). 144 outward rays per circle probe darkest rim pixels; toggling cyan model curves off isolates raw measured points."
+            : "上方为固定镜头第 125 帧（碗已离桌，A、B 圆同时露出）；下方为 1 号腕第 0 帧与 2 号腕第 78 帧。沿每个圆发出 144 条短射线试探 31 个位置找暗边，关掉青色模型投影即可单看程序实测点。"
+          }</p>
+        </div>
+
+        <!-- TAB 2: Color Mask & 180-Ray Rim Edge -->
+        <div class="lab10-pane" data-lab-pane="seg" hidden>
+          <div class="lab10-scrubber">
+            <button class="s-btn" type="button" id="lab-play-1">${esc(t("lab_play"))}</button>
+            <button class="s-btn" type="button" id="lab-minus">−1</button>
+            <input type="range" id="lab-scr-1" min="0" max="251" value="125" aria-label="Frame" />
+            <button class="s-btn" type="button" id="lab-plus">+1</button>
+            <span class="mono lab10-counter" id="lab-counter-1">125 / 251</span>
+          </div>
+          <div class="lab10-events" id="lab-events-1">
+            ${events.map(([fr, lbl]) => `<button class="kf-chip" type="button" data-lab-go="${fr}">${fr} · ${esc(lbl)}</button>`).join("")}
+          </div>
+          <div class="lab10-canvas-wrap">
+            <canvas id="lab-c1" width="1320" height="388"></canvas>
+          </div>
+          <div class="lab10-readout mono" id="lab-measure"></div>
+          <p class="lab10-note">${isEn
+            ? "Center: pixels passing orange-bowl color filter inside a 127×99 crop (red dot = median centroid). Right: 180 normal rays search ±5.5 px across 3 iterations to weight bright-to-dark rim edges (yellow) and fit the cyan ellipse."
+            : "中图为 127×99 局部窗口内通过橙色碗身阈值筛选的二值掩膜（红点为中位质心）；右图沿椭圆布置 180 个法线点迭代三轮寻找明暗边界（黄点越亮权重越高），拟合出青色碗沿椭圆。"
+          }</p>
+          <details class="points-fold" style="margin-top:10px">
+            <summary>
+              <span>${esc(t("lab_thresh_fold"))}</span>
+              <span class="mono" style="font-size:11.5px;color:var(--cobalt)">${esc(t("gt_expand"))}</span>
+            </summary>
+            <div style="padding:12px 16px;font-size:13.5px;color:var(--ink-secondary);line-height:1.65">
+              ${isEn
+                ? "Crop window: 127×99 px around previous center. RGB (0–255) mask criteria: <code>R−G &gt; 40</code>, <code>G−B &gt; 9</code>, <code>R−G &gt; 0.35G</code>, <code>R &gt; 72</code>, <code>B &lt; 120</code>; per-axis displacement clamped to 9 px. Normal edge search starts at ±5.5 px (0.25 px step) and narrows over 3 rounds."
+                : "每帧在上一帧中心周围截取 <code>127 × 99 px</code> 窗口，RGB（0–255）须同时满足 <code>R−G &gt; 40</code>、<code>G−B &gt; 9</code>、<code>R−G &gt; 0.35G</code>、<code>R &gt; 72</code>、<code>B &lt; 120</code>，中心每轴位移限幅 9 px；法线边缘首轮向两侧各搜 5.5 px（步长 0.25 px），后两轮逐步收窄。"
+              }
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 3: Before vs After Depth Correction -->
+        <div class="lab10-pane" data-lab-pane="compare" hidden>
+          <div class="lab10-toolbar">
+            <label class="lab10-select-wrap">
+              <span>${esc(t("lab_frame_sel"))}</span>
+              <select id="lab-cmp-sel" class="lab10-select">
+                ${compareRows.map((r, i) => `<option value="${i}" ${r === 125 ? "selected" : ""}>${isEn ? `Frame ${r}` : `第 ${r} 帧`}</option>`).join("")}
+              </select>
+            </label>
+            <button class="s-btn" type="button" id="lab-cmp-sync">${esc(t("lab_sync_seg"))}</button>
+            <span class="mono lab10-meta">${isEn ? "Session Plates 21 (Before) vs 24 (After)" : "会话原图 21（修正前）vs 24（修正后）"}</span>
+          </div>
+          <div class="lab10-canvas-wrap">
+            <canvas id="lab-c2" width="1152" height="552"></canvas>
+          </div>
+          <p class="lab10-note">${isEn
+            ? "Look at frame 125 rightmost column (Wrist 2): before correction the green rim drops onto the lower orange body, even though the frontal view looks aligned. Because the bowl is ~90 px wide in the frontal view, 1 px of gripper-occluded narrowing shifts estimated depth by ~3 cm. Clear-frame diameter priors + wrist arc refinement pull the 3D rim right back onto the white edge."
+            : "看第 125 帧最右列（2 号腕）：上排绿弧掉到了橙色碗身下方，而最左列正面几乎看不出异常——因为正面碗宽仅约 90 px，被夹指遮挡量窄 1 px 就会造成约 3 cm 深度漂移。借前后清楚帧约束直径并结合腕图露出的弧线修正后，下排绿弧精准回到白色碗沿。"
+          }</p>
+        </div>
+
+        <!-- TAB 4: 3D Circle Reprojection onto 3 Live Videos -->
+        <div class="lab10-pane" data-lab-pane="proj" hidden>
+          <div class="lab10-scrubber">
+            <button class="s-btn" type="button" id="lab-play-2">${esc(t("lab_play"))}</button>
+            <input type="range" id="lab-scr-2" min="0" max="251" value="125" aria-label="Reprojection Frame" />
+            <button class="s-btn active" type="button" id="lab-tog-proj">${esc(t("lab_proj"))}</button>
+            <span class="mono lab10-counter" id="lab-counter-2">125 / 251</span>
+          </div>
+          <div class="lab10-events" id="lab-events-2">
+            ${events.map(([fr, lbl]) => `<button class="kf-chip" type="button" data-lab-go="${fr}">${fr} · ${esc(lbl)}</button>`).join("")}
+          </div>
+          <div class="lab10-canvas-wrap">
+            <canvas id="lab-c3" width="1544" height="578"></canvas>
+          </div>
+          <div class="lab10-readout mono" id="lab-readout"></div>
+          <p class="lab10-note">${isEn
+            ? "Origin at circle A center, +X toward B, +Z up. Solid green = near semicircle, dashed green = far semicircle projected simultaneously into HEAD, WRIST 1, and WRIST 2."
+            : "以 A 圆心为原点、X 朝 B、Z 向上；绿实线绘制靠近相机的半圈，绿虚线绘制较远的半圈，实时同步回投固定全景与两路腕相机。"
+          }</p>
+          ${subImgs.length ? `
+            <div class="lab10-submit-row">
+              <span class="mono" style="font-size:11.5px;color:var(--ink-muted)">${esc(t("lab_submit_lbl"))}</span>
+              <div class="lab10-submit-chips">
+                ${subImgs.map((s, si) => `<button class="kf-chip" type="button" data-sub-lb="${si}">${esc(s.label)}</button>`).join("")}
+              </div>
+            </div>` : ""}
+        </div>
+
+        <video id="lab10-video" src="${c.videos[0]?.src || "assets/10/videos/observation.mp4"}" preload="auto" muted playsinline webkit-playsinline hidden></video>
+      </div>
+    `;
+
+    $$("[data-sub-lb]", mount).forEach((btn) => {
+      btn.addEventListener("click", () => openLightbox(subItems, Number(btn.dataset.subLb)));
+    });
+
+    const video = $("#lab10-video", mount);
+    const bg = "#131c21", yellow = "#ffd24d", cyan = "#57ecff", pink = "#ff689b", green = "#43eb84";
+    const drawLine = (a, pts, color, w = 1.4) => {
+      a.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? a.moveTo(x, y) : a.lineTo(x, y)));
+      a.strokeStyle = color;
+      a.lineWidth = w;
+      a.stroke();
+    };
+    const drawDot = (a, x, y, color, r) => {
+      a.beginPath();
+      a.arc(x, y, r, 0, Math.PI * 2);
+      a.fillStyle = color;
+      a.fill();
+    };
+    const drawText = (a, s, x, y, sz = 22, color = "#ffffff") => {
+      a.fillStyle = color;
+      a.font = `600 ${sz}px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif`;
+      a.fillText(s, x, y);
+    };
+    const clearCtx = (a) => {
+      a.fillStyle = bg;
+      a.fillRect(0, 0, a.canvas.width, a.canvas.height);
+    };
+
+    let lab = null, deskImgs = [], checkImgs = [];
+
+    function drawCalibration() {
+      if (!lab || !deskImgs.length) return;
+      const a = $("#lab-c0", mount).getContext("2d");
+      clearCtx(a);
+      const panels = [
+        [0, 0, 0, 302, 0, 50, 1024, 182, 1120 / 1024, isEn ? "Fixed Camera · f125   Left A / Right B" : "固定镜头  ·  第 125 帧　　左 A　/　右 B"],
+        [2, 1, 1032, 165, 0, 499, 512, 123, 552 / 512, isEn ? "Wrist 1 · f0   Viewing Circle B" : "1 号腕  ·  第 0 帧　看 B 圆"],
+        [3, 2, 1032, 455, 568, 499, 512, 123, 552 / 512, isEn ? "Wrist 2 · f78   Viewing Circle A" : "2 号腕  ·  第 78 帧　看 A 圆"],
+        [0, 0, 226, 375, 0, 267, 568, 96, 1120 / 568, ""],
+      ];
+      for (const [k, im, sx, sy, x, y, w, h, z, title] of panels) {
+        a.save();
+        if (title) drawText(a, title, x + 12, y - 15);
+        a.translate(x, y);
+        a.scale(z, z);
+        a.beginPath();
+        a.rect(0, 0, w, h);
+        a.clip();
+        a.drawImage(deskImgs[im], sx, sy, w, h, 0, 0, w, h);
+        a.translate(k === 0 ? -sx : 0, k === 0 ? -sy : -165);
+        for (const idx of k === 0 ? [0, 1] : [k]) {
+          const M = lab.C.views[idx], obs = lab.C.obs;
+          if (showFit) {
+            drawLine(a, M.ring, cyan, 1.25 / z);
+            drawLine(a, [0, 1, 3, 2, 0].map((j) => M.table[j]), cyan, 1.3 / z);
+            drawLine(a, M.lbl, cyan, 1.5 / z);
+          }
+          if (showObs) for (const pt of obs.rings[idx]) drawDot(a, pt[0], pt[1], yellow, 1.25 / z);
+          if (showRef) {
+            const refPts = [...obs.labels[idx], ...(k === 0 ? obs.headcorner : [obs.wristcorner[k - 2]])];
+            for (const pt of refPts) drawDot(a, pt[0], pt[1], pink, 3.3 / z);
+          }
+        }
+        a.restore();
+      }
+    }
+
+    function drawCompare() {
+      if (!lab || !checkImgs.length) return;
+      const a = $("#lab-c2", mount).getContext("2d");
+      const n = Number($("#lab-cmp-sel", mount).value);
+      clearCtx(a);
+      for (let j = 0; j < 2; j++) {
+        a.drawImage(checkImgs[j], 0, n * 144, 768, 144, 0, j * 276 + 50, 1152, 216);
+        const hdr = isEn
+          ? `Frame ${compareRows[n]}  ${j ? "After Fix" : "Before Fix"}  ·  Fixed`
+          : `第 ${compareRows[n]} 帧　${j ? "修正后" : "修正前"}　·　固定镜头`;
+        drawText(a, hdr, 17, j * 276 + 34, 22, j ? cyan : yellow);
+        drawText(a, isEn ? "Wrist 1" : "1 号腕", 404, j * 276 + 34, 22);
+        drawText(a, isEn ? "Wrist 2" : "2 号腕", 789, j * 276 + 34, 22);
+      }
+    }
+
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = 127;
+    maskCanvas.height = 99;
+    const maskCtx = maskCanvas.getContext("2d");
+
+    function drawVideoFrames() {
+      if (!lab || destroyed || video.readyState < 2 || video.seeking) return;
+      const f = curFrame;
+      // 1. Segmentation & 180-ray ellipse canvas
+      const a = $("#lab-c1", mount).getContext("2d");
+      const [x0, y0, m, xc, yc] = lab.S.masks[f];
+      const bin = atob(m);
+      const { ell, edge } = lab.S.frames[f];
+      const [ex, ey, rx, ry, tilt] = ell;
+      clearCtx(a);
+      const labels = isEn
+        ? [`01  Raw Crop · f${f}`, "02  Color-Filtered Mask", "03  180-Ray Edges & Ellipse"]
+        : [`01　原视频局部 · 第 ${f} 帧`, "02　按颜色留下的像素", "03　取边缘点，拟合椭圆"];
+      for (let j = 0; j < 3; j++) {
+        const off = j * 443;
+        drawText(a, labels[j], off + 12, 33, 21);
+        a.save();
+        a.translate(off, 49);
+        a.scale(3.4, 3.4);
+        a.beginPath();
+        a.rect(0, 0, 127, 99);
+        a.clip();
+        a.translate(-x0, -y0);
+        if (j !== 1) {
+          a.drawImage(video, 0, 0);
+        } else {
+          maskCtx.fillStyle = "#000000";
+          maskCtx.fillRect(0, 0, 127, 99);
+          maskCtx.fillStyle = "#ffffff";
+          for (let k = 0; k < 127 * 99; k++) {
+            if ((bin.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1) maskCtx.fillRect(k % 127, Math.floor(k / 127), 1, 1);
+          }
+          a.imageSmoothingEnabled = false;
+          a.drawImage(maskCanvas, x0, y0);
+          drawDot(a, xc, yc, "#f15a33", 1.6);
+        }
+        if (j === 2) {
+          for (const [u, w, r] of edge) {
+            a.globalAlpha = 0.14 + 0.86 * r;
+            drawDot(a, u, w, yellow, 0.55);
+          }
+          a.globalAlpha = 1;
+          const pts = [];
+          for (let k = 0; k <= 200; k++) {
+            const ang = (k * Math.PI) / 100;
+            pts.push([ex + rx * Math.cos(ang), ey + ry * Math.sin(ang) + tilt * rx * Math.cos(ang)]);
+          }
+          drawLine(a, pts, cyan, 0.48);
+        }
+        a.restore();
+      }
+      $("#lab-measure", mount).textContent = isEn
+        ? `f${f} · Mask centroid (${xc}, ${yc}) · Fitted cyan ellipse center (${ex.toFixed(1)}, ${ey.toFixed(1)}), horizontal width ${(2 * rx).toFixed(1)} px`
+        : `第 ${f} 帧　红点中位质心 (${xc}, ${yc}) · 青色椭圆中心 (${ex.toFixed(1)}, ${ey.toFixed(1)}) · 水平宽度 ${(2 * rx).toFixed(1)} px`;
+
+      // 2. 3-Camera 3D rim reprojection canvas
+      const g = $("#lab-c3", mount).getContext("2d");
+      g.drawImage(video, 0, 0);
+      if (showProj) {
+        const viewRects = [[0, 0, 1024, 578], [1032, 0, 512, 288], [1032, 290, 512, 288]];
+        viewRects.forEach(([u, w, width, h], j) => {
+          g.save();
+          g.translate(u, w);
+          g.beginPath();
+          g.rect(0, 0, width, h);
+          g.clip();
+          const path = lab.P[f][j];
+          for (let i = 0; i < path.length - 1; i++) {
+            const p = path[i], q = path[i + 1];
+            if (p && q && (p[2] || i % 4 < 2)) drawLine(g, [p, q], green, 2.2);
+          }
+          g.restore();
+        });
+      }
+      const [xx, yy, zz, beta] = lab.T[f];
+      const tiltNote = Math.abs(beta) < 0.1
+        ? (isEn ? "near level" : "接近水平")
+        : beta > 0 ? (isEn ? "B-side lower" : "B 侧低") : (isEn ? "A-side lower" : "A 侧低");
+      $("#lab-readout", mount).textContent = isEn
+        ? `f${f} · Bowl Rim Center (${xx}, ${yy}, ${zz}) mm · Signed Tilt β = ${beta}° (${tiltNote})`
+        : `第 ${f} 帧　碗口圆心 (${xx}, ${yy}, ${zz}) mm · 有符号倾角 β = ${beta}°（${tiltNote}）`;
+      $("#lab-counter-1", mount).textContent = `${f} / 251`;
+      $("#lab-counter-2", mount).textContent = `${f} / 251`;
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      const p1 = $("#lab-play-1", mount), p2 = $("#lab-play-2", mount);
+      if (p1) p1.textContent = t("lab_play");
+      if (p2) p2.textContent = t("lab_play");
+    }
+
+    function seekFrame(n) {
+      curFrame = Math.min(251, Math.max(0, n));
+      const s1 = $("#lab-scr-1", mount), s2 = $("#lab-scr-2", mount);
+      if (s1) s1.value = String(curFrame);
+      if (s2) s2.value = String(curFrame);
+      $$("[data-lab-go]", mount).forEach((b) => b.classList.toggle("active", Number(b.dataset.labGo) === curFrame));
+      if (video.readyState >= 1) {
+        video.currentTime = (curFrame + 0.25) / 24;
+      }
+    }
+
+    function goFrame(n) { stopPlay(); seekFrame(n); }
+
+    function showTab(tabId) {
+      activeTab = tabId;
+      if (tabId !== "seg" && tabId !== "proj") stopPlay();
+      $$("[data-lab-tab]", mount).forEach((b) => b.classList.toggle("active", b.dataset.labTab === tabId));
+      $$("[data-lab-pane]", mount).forEach((p) => { p.hidden = p.dataset.labPane !== tabId; });
+      if (!lab) return;
+      if (tabId === "calib") drawCalibration();
+      else if (tabId === "compare") drawCompare();
+      else if (tabId === "seg" || tabId === "proj") {
+        if (video.readyState >= 2) drawVideoFrames();
+        else seekFrame(curFrame);
+      }
+    }
+
+    $$("[data-lab-tab]", mount).forEach((b) => b.addEventListener("click", () => showTab(b.dataset.labTab)));
+    $("#lab-tog-obs", mount).addEventListener("click", (e) => { showObs = !showObs; e.currentTarget.classList.toggle("active", showObs); drawCalibration(); });
+    $("#lab-tog-fit", mount).addEventListener("click", (e) => { showFit = !showFit; e.currentTarget.classList.toggle("active", showFit); drawCalibration(); });
+    $("#lab-tog-ref", mount).addEventListener("click", (e) => { showRef = !showRef; e.currentTarget.classList.toggle("active", showRef); drawCalibration(); });
+    $("#lab-tog-proj", mount).addEventListener("click", (e) => { showProj = !showProj; e.currentTarget.classList.toggle("active", showProj); drawVideoFrames(); });
+
+    const togglePlay = () => {
+      if (timer) return stopPlay();
+      $("#lab-play-1", mount).textContent = t("lab_pause");
+      $("#lab-play-2", mount).textContent = t("lab_pause");
+      timer = setInterval(() => { if (!video.seeking) seekFrame((curFrame + 1) % 252); }, 185);
+    };
+    $("#lab-play-1", mount).addEventListener("click", togglePlay);
+    $("#lab-play-2", mount).addEventListener("click", togglePlay);
+    $("#lab-minus", mount).addEventListener("click", () => goFrame(curFrame - 1));
+    $("#lab-plus", mount).addEventListener("click", () => goFrame(curFrame + 1));
+    $("#lab-scr-1", mount).addEventListener("input", (e) => goFrame(Number(e.target.value)));
+    $("#lab-scr-2", mount).addEventListener("input", (e) => goFrame(Number(e.target.value)));
+    $$("[data-lab-go]", mount).forEach((b) => b.addEventListener("click", () => goFrame(Number(b.dataset.labGo))));
+    $("#lab-cmp-sel", mount).addEventListener("change", drawCompare);
+    $("#lab-cmp-sync", mount).addEventListener("click", () => {
+      const targetF = compareRows[Number($("#lab-cmp-sel", mount).value)];
+      showTab("seg");
+      goFrame(targetF);
+    });
+
+    video.addEventListener("loadedmetadata", () => seekFrame(curFrame));
+    video.addEventListener("loadeddata", drawVideoFrames);
+    video.addEventListener("seeked", drawVideoFrames);
+
+    const loadImg = (src) => new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(im);
+      im.src = src;
+    });
+
+    loadJsonCached(c.cot_lab_url, STATE.labCache).then(async (data) => {
+      if (destroyed) return;
+      lab = data;
+      const [dImgs, cImgs] = await Promise.all([
+        Promise.all(lab.desk.map(loadImg)),
+        Promise.all(lab.checks.map(loadImg)),
+      ]);
+      if (destroyed) return;
+      deskImgs = dImgs;
+      checkImgs = cImgs;
+      const loader = $("#lab10-loading", mount);
+      if (loader) loader.hidden = true;
+      showTab(activeTab);
+      if (video.readyState >= 1) seekFrame(curFrame);
+    });
+
+    return () => {
+      destroyed = true;
+      stopPlay();
+      video.pause();
+    };
+  }
+
+  function mountCase11RimLab(mount, c) {
+    const isEn = I18N.isEn();
+    let f = 66, iterIdx = 0, step = 2, timer = null, destroyed = false, lab = null;
+    const yel = "#ffdf55", cyan = "#45fff2", pink = "#ff73b6";
+    const phases = isEn
+      ? [
+          ["Raw Crop", "Locate the bright bowl rim", "Notice the sharp transition between pale interior and orange outer wall; by f143 grippers occlude both ends, leaving only partial arcs."],
+          ["120-Ray Search", "Probe normal edges outward & inward", "120 sample points along the predicted contour search perpendicular to the rim; white ticks show every 5th ray, yellow dots show weighted edge hits."],
+          ["Ellipse Fit", "Converge over 5 weighted iterations", "Switch rounds 1–5 to watch the dashed prior ellipse pull onto the solid cyan refined contour."],
+          ["3D Rim + Stripe", "Constrain tilt with two parallel circles", "Projects both the bowl rim (cyan) and lower ceramic stripe (pink) together to disambiguate pitch & depth."],
+          ["Final 3D Center", "Verify final 3D rim center in fixed view", "Yellow cross marks the final wrist-refined 3D bowl rim center projected back into the panoramic frame."],
+        ]
+      : [
+          ["原帧", "先找浅色碗沿", "看碗口靠近镜头一侧：内浅外橙，边界跳变清晰；到第 143 帧夹指挡住两端，只能靠剩余弧线判断整圈。"],
+          ["沿边搜索", "沿 120 条法线向两侧找边", "沿起始轮廓布 120 个点垂直法线搜索（每 5 点画一条白线），黄点为选中的候选边缘。"],
+          ["调整椭圆", "5 轮迭代贴住可信边缘", "切换第 1–5 轮，观察白虚线（调整前）如何逐步拉齐到青实线（调整后）。"],
+          ["三维回投", "用碗口 + 碗身环带双平行圆定倾角", "把碗口（青线）与下方浅色环带（粉线）作为双平行圆同时投回画面，增加倾角约束。"],
+          ["最终圆心", "在固定画面核验最终三维圆心", "黄十字标出融合腕视角修正后的最终三维碗口圆心在固定镜头中的投影位置。"],
+        ];
+    const jumps = isEn
+      ? [[0, "Table"], [47, "Lift"], [66, "Rising"], [116, "Reach"], [143, "Shared"], [155, "Release"], [200, "Flipped"], [218, "Placed"], [251, "Rest"]]
+      : [[0, "桌上"], [47, "离桌"], [66, "上升"], [116, "递出"], [143, "共持"], [155, "松爪"], [200, "换向后"], [218, "落桌"], [251, "静止"]];
+
+    mount.innerHTML = `
+      <div class="studio-card-head">
+        <div class="seg-tray" id="lab11-phases">
+          ${phases.map((p, k) => `<button class="s-btn ${k === step ? "active" : ""}" type="button" data-p11="${k}">${k + 1} · ${esc(p[0])}</button>`).join("")}
+        </div>
+        <div class="seg-tray" id="lab11-iters">
+          ${[0, 1, 2, 3, 4].map((k) => `<button class="s-btn ${k === 0 ? "active" : ""}" type="button" data-i11="${k}">${isEn ? `Iter ${k + 1}` : `第 ${k + 1} 轮`}</button>`).join("")}
+        </div>
+      </div>
+      <div class="lab10-body">
+        <div class="lab10-loading" id="lab11-loading">
+          <div class="spinner" style="width:24px;height:24px;border-width:2px"></div>
+          <span>${esc(t("lab_loading"))}</span>
+        </div>
+        <div id="lab11-stage" hidden>
+          <div class="lab10-scrubber">
+            <button class="s-btn" type="button" id="lab11-play">${esc(t("lab_play"))}</button>
+            <button class="s-btn" type="button" id="lab11-back">−1</button>
+            <input type="range" id="lab11-scr" min="0" max="251" value="66" aria-label="Rim Frame" />
+            <button class="s-btn" type="button" id="lab11-fwd">+1</button>
+            <span class="mono lab10-counter" id="lab11-cnt">66 / 251</span>
+          </div>
+          <div class="lab10-events">
+            ${jumps.map(([fr, lbl]) => `<button class="kf-chip ${fr === 66 ? "active" : ""}" type="button" data-j11="${fr}">${fr} · ${esc(lbl)}</button>`).join("")}
+          </div>
+          <div class="lab11-grid">
+            <div class="lab10-canvas-wrap">
+              <canvas id="lab11-detail" width="1120" height="504"></canvas>
+            </div>
+            <div class="lab11-side">
+              <div class="lab10-canvas-wrap">
+                <canvas id="lab11-ctx" width="1024" height="578"></canvas>
+              </div>
+              <div class="lab11-spark-wrap">
+                <span class="mono" style="font-size:11px;color:var(--ink-muted)">${isEn ? "Bowl Rim Height Z (mm)" : "碗口高度 Z 曲线（mm）"}</span>
+                <canvas id="lab11-graph" width="720" height="190"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="lab10-readout mono" id="lab11-read"></div>
+          <p class="lab10-note" id="lab11-desc"></p>
+        </div>
+        <video id="lab11-vid" src="${c.videos[0]?.src || "assets/11/videos/observation.mp4"}" preload="auto" muted playsinline webkit-playsinline hidden></video>
+      </div>
+    `;
+
+    const v = $("#lab11-vid", mount);
+    const a = $("#lab11-detail", mount).getContext("2d");
+    const ctx = $("#lab11-ctx", mount).getContext("2d");
+    const g = $("#lab11-graph", mount).getContext("2d");
+    const ang = Array.from({ length: 120 }, (_, i) => (i * Math.PI) / 60);
+    const xy = (p, th) => [p[0] + p[2] * Math.cos(th), p[1] + p[3] * Math.sin(th) + p[4] * p[2] * Math.cos(th)];
+    const dLine = (pts, color, width = 0.29, dash = []) => {
+      a.beginPath();
+      a.setLineDash(dash);
+      pts.forEach(([x, y], idx) => (idx === 0 ? a.moveTo(x, y) : a.lineTo(x, y)));
+      a.strokeStyle = color;
+      a.lineWidth = width;
+      a.stroke();
+      a.setLineDash([]);
+    };
+    const dRing = (p, color, dash = []) => dLine([...ang, 0].map((th) => xy(p, th)), color, 0.31, dash);
+
+    function draw() {
+      if (!lab || destroyed || v.readyState < 2 || v.seeking) return;
+      const [p, q, d, w] = lab.D.steps[5 * f + iterIdx];
+      const [xc, yc] = lab.V.centers[f];
+      const x0 = Math.round(xc) - 80, y0 = Math.round(yc) - 36;
+
+      ctx.drawImage(v, 0, 0, 1024, 578, 0, 0, 1024, 578);
+      ctx.strokeStyle = cyan;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x0, y0, 160, 72);
+
+      a.setTransform(7, 0, 0, 7, -x0 * 7, -y0 * 7);
+      a.drawImage(v, 0, 0);
+      if (step === 1 || step === 2) {
+        if (step === 1) dRing(p, cyan);
+        else dRing(p, "#ffffff", [1, 0.8]);
+        ang.forEach((th, k) => {
+          const [x, y] = xy(p, th);
+          const u = Math.cos(th) / p[2] - (p[4] * Math.sin(th)) / p[3];
+          const h = Math.sin(th) / p[3];
+          const r = Math.hypot(u, h);
+          const m = iterIdx ? 4 : 9;
+          const pos = (l) => [x + (l * u) / r, y + (l * h) / r];
+          if (step === 1 && k % 5 === 0) dLine([pos(-m), pos(m)], "#ffffffbe", 0.18);
+          a.globalAlpha = 0.05 + (0.95 * w[k]) / 100;
+          a.fillStyle = yel;
+          const [px, py] = pos(d[k]);
+          a.beginPath();
+          a.arc(px, py, 0.37, 0, Math.PI * 2);
+          a.fill();
+          a.globalAlpha = 1;
+        });
+        if (step === 2) dRing(q, cyan);
+      } else if (step === 3) {
+        dLine(lab.V.lines[f][0], cyan, 0.41);
+        dLine(lab.V.lines[f][1], pink, 0.45);
+      } else if (step === 4) {
+        dLine([[xc - 4, yc], [xc + 4, yc]], yel, 0.45);
+        dLine([[xc, yc - 4], [xc, yc + 4]], yel, 0.45);
+      }
+      a.setTransform(1, 0, 0, 1, 0, 0);
+
+      $("#lab11-iters", mount).style.display = step === 1 || step === 2 ? "inline-flex" : "none";
+      $$("[data-p11]", mount).forEach((b) => b.classList.toggle("active", Number(b.dataset.p11) === step));
+      $$("[data-i11]", mount).forEach((b) => b.classList.toggle("active", Number(b.dataset.i11) === iterIdx));
+      $("#lab11-desc", mount).innerHTML = `<strong>${esc(phases[step][1])}</strong> — ${esc(phases[step][2])}`;
+      $("#lab11-cnt", mount).textContent = `${f} / 251`;
+      $("#lab11-read", mount).textContent =
+        step === 1 || step === 2
+          ? (isEn ? `f${f} · After Iter ${iterIdx + 1}: ellipse center (${q[0].toFixed(2)}, ${q[1].toFixed(2)}) px` : `第 ${f} 帧 · 第 ${iterIdx + 1} 轮后椭圆中心 (${q[0].toFixed(2)}, ${q[1].toFixed(2)}) px`)
+          : step === 3
+          ? (isEn ? `f${f} · Fixed-camera rim diameter ≈ 193.5 mm · Dual parallel circles (rim + stripe)` : `第 ${f} 帧 · 固定机位估计碗口直径约 193.5 mm · 碗口与下方环带双平行圆约束`)
+          : (isEn ? `f${f} · Final 3D rim center (${lab.D.traj[f].map((v) => v.toFixed(1)).join(", ")}) mm` : `第 ${f} 帧 · 最终三维碗口圆心 (${lab.D.traj[f].map((v) => v.toFixed(1)).join(", ")}) mm`);
+
+      // Draw Z height sparkline
+      g.clearRect(0, 0, 720, 190);
+      const posG = (k) => [64 + k * 2.5, 168 - lab.D.traj[k][2] * 0.4];
+      g.font = "20px ui-monospace, SFMono-Regular, monospace";
+      g.fillStyle = "#8a94a0";
+      for (const z of [0, 150, 300]) {
+        const y = 168 - z * 0.4;
+        g.fillText(String(z), 10, y + 6);
+        g.fillRect(58, y, 640, 1);
+      }
+      g.beginPath();
+      lab.D.traj.forEach((_, k) => {
+        const [gx, gy] = posG(k);
+        if (k === 0) g.moveTo(gx, gy);
+        else g.lineTo(gx, gy);
+      });
+      g.strokeStyle = "#0071e3";
+      g.lineWidth = 4;
+      g.stroke();
+      const [cx, cy] = posG(f);
+      g.fillStyle = "#ef712d";
+      g.beginPath();
+      g.arc(cx, cy, 8, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      const pb = $("#lab11-play", mount);
+      if (pb) pb.textContent = t("lab_play");
+    }
+    function seek(n) {
+      f = Math.max(0, Math.min(251, n));
+      $("#lab11-scr", mount).value = String(f);
+      $$("[data-j11]", mount).forEach((b) => b.classList.toggle("active", Number(b.dataset.j11) === f));
+      if (v.readyState >= 1) v.currentTime = (f + 0.25) / 24;
+    }
+
+    $$("[data-p11]", mount).forEach((b) => b.addEventListener("click", () => { step = Number(b.dataset.p11); draw(); }));
+    $$("[data-i11]", mount).forEach((b) => b.addEventListener("click", () => { iterIdx = Number(b.dataset.i11); draw(); }));
+    $$("[data-j11]", mount).forEach((b) => b.addEventListener("click", () => { stop(); seek(Number(b.dataset.j11)); }));
+    $("#lab11-scr", mount).addEventListener("input", (e) => { stop(); seek(Number(e.target.value)); });
+    $("#lab11-back", mount).addEventListener("click", () => { stop(); seek(f - 1); });
+    $("#lab11-fwd", mount).addEventListener("click", () => { stop(); seek(f + 1); });
+    $("#lab11-play", mount).addEventListener("click", () => {
+      if (timer) return stop();
+      $("#lab11-play", mount).textContent = t("lab_pause");
+      timer = setInterval(() => { if (!v.seeking) seek((f + 1) % 252); }, 185);
+    });
+    v.addEventListener("loadedmetadata", () => seek(f));
+    v.addEventListener("loadeddata", draw);
+    v.addEventListener("seeked", draw);
+
+    loadJsonCached(c.rim_lab_url, STATE.labCache).then((data) => {
+      if (destroyed) return;
+      lab = data;
+      const ld = $("#lab11-loading", mount);
+      if (ld) ld.hidden = true;
+      const st = $("#lab11-stage", mount);
+      if (st) st.hidden = false;
+      if (v.readyState >= 1) seek(f);
+      else draw();
+    });
+
+    return () => { destroyed = true; stop(); v.pause(); };
+  }
+
+  function mountCase12Compare(mount, c) {
+    const isEn = I18N.isEn();
+    const cmp = c.two_version_compare;
+    const pairs = cmp.pairs || [];
+    let cur = 0;
+    mount.innerHTML = `
+      <div class="studio-card-head">
+        <div class="seg-tray" id="cmp12-tabs">
+          ${pairs.map((p, i) => `<button class="s-btn ${i === 0 ? "active" : ""}" type="button" data-cmp12="${i}">${esc(isEn ? p.label_en : p.label_zh)}</button>`).join("")}
+        </div>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-muted)">${esc(t("plates_hint"))}</span>
+      </div>
+      <div class="lab10-body">
+        <div class="cmp12-grid" id="cmp12-grid"></div>
+        <div class="table-scroll-wrap" style="margin-top:16px">
+          <table class="gt-table num">
+            <thead>
+              <tr>
+                <th>${isEn ? "Metric / Parameter" : "对照项"}</th>
+                <th>${isEn ? "Earlier Solution" : "已有解答"}</th>
+                <th>${isEn ? "Re-Calibrated Review" : "复核版（主答）"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(cmp.table || []).map(([k, v1, v2]) => `<tr><td>${esc(k)}</td><td>${esc(v1)}</td><td class="gt-cell-good">${esc(v2)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    const grid = $("#cmp12-grid", mount);
+    function renderPair(i) {
+      cur = i;
+      const p = pairs[i];
+      if (!p) return;
+      $$("[data-cmp12]", mount).forEach((b) => b.classList.toggle("active", Number(b.dataset.cmp12) === i));
+      const lbItems = [
+        { src: p.orig_src, label: isEn ? "Earlier Solution" : "已有解答", caption: isEn ? `Earlier solution (${p.label_en}) · Elbow 71.6 px / 170.2 mm` : `已有解答（${p.label_zh}）· 肘点移动 71.6 px / 170.2 mm` },
+        { src: p.rev_src, label: isEn ? "Reviewed Solution" : "复核版", caption: isEn ? `Re-calibrated review (${p.label_en}) · Elbow 70.2 px / 166.9 mm` : `复核版（${p.label_zh}）· 肘点移动 70.2 px / 166.9 mm` },
+      ];
+      grid.innerHTML = `
+        <figure class="plate-card" data-cmp-lb="0">
+          <div class="plate-img-wrap"><img loading="lazy" decoding="async" src="${p.orig_md || p.orig_src}" alt="Earlier" /></div>
+          <figcaption><strong>${isEn ? "Earlier Solution" : "原题目录已有解答"}</strong><span>${isEn ? "Elbow 71.6 px · 170.2 mm · Tip 0.9 mm" : "肘点移动 71.6 px · 估计三维位移 170.2 mm"}</span></figcaption>
+        </figure>
+        <figure class="plate-card" data-cmp-lb="1">
+          <div class="plate-img-wrap"><img loading="lazy" decoding="async" src="${p.rev_md || p.rev_src}" alt="Reviewed" /></div>
+          <figcaption><strong>${isEn ? "Re-Calibrated Review (Primary)" : "原会话复核版（主答）"}</strong><span>${isEn ? "Elbow 70.2 px · 166.9 mm · Tip 1.0 mm" : "肘点移动 70.2 px · 估计三维位移 166.9 mm"}</span></figcaption>
+        </figure>
+      `;
+      $$("[data-cmp-lb]", grid).forEach((el) => el.addEventListener("click", () => openLightbox(lbItems, Number(el.dataset.cmpLb))));
+    }
+    $$("[data-cmp12]", mount).forEach((b) => b.addEventListener("click", () => renderPair(Number(b.dataset.cmp12))));
+    renderPair(0);
+    return null;
+  }
+
   function mountReprojLab(c, pointsData) {
     const mount = $("#reproj-mount");
+
+    if (c.has_cot_lab && c.cot_lab_url) {
+      return mountCase10CotLab(mount, c);
+    }
+    if (c.has_rim_lab && c.rim_lab_url) {
+      return mountCase11RimLab(mount, c);
+    }
+    if (c.two_version_compare && (c.two_version_compare.pairs || []).length) {
+      return mountCase12Compare(mount, c);
+    }
 
     if (c.overlay_type === "svg" && c.svg_overlays.length) {
       let activeIdx = 0, showObs = true, showPred = true, wipePct = 50, wipeZoom = 1, filterToFrame = true;

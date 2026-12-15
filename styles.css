@@ -3425,3 +3425,150 @@ html[lang="en"] .lang-btn .lang-en { display: inline; }
     font-size: 11px;
   }
 }
+
+/* ========== Case 10 Interactive 3-Camera Calibration & Segmentation Lab ========== */
+.lab10-body {
+  padding: 16px 18px 20px;
+}
+.lab10-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 46px 16px;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+}
+.lab10-loading[hidden] { display: none; }
+.lab10-pane[hidden] { display: none; }
+.lab10-toolbar,
+.lab10-scrubber {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.lab10-scrubber input[type="range"] {
+  flex: 1;
+  min-width: 140px;
+  accent-color: var(--cobalt);
+  cursor: pointer;
+}
+.lab10-counter {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  min-width: 68px;
+  text-align: right;
+}
+.lab10-meta {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.lab10-events {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.lab10-canvas-wrap {
+  background: #131c21;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 0.6px solid var(--border);
+  box-shadow: var(--card-shadow-sm);
+}
+.lab10-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lab10-readout {
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border-left: 2.5px solid var(--cobalt);
+  font-size: 12.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.lab10-note {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  line-height: 1.62;
+}
+.lab10-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.lab10-select {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 0.6px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  cursor: pointer;
+}
+.lab10-submit-row {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--rule-soft);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lab10-submit-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .lab10-body { padding: 12px 12px 16px; }
+  .lab10-counter { min-width: auto; }
+}
+
+/* Case 11 Rim Tracker & Case 12 Two-Version Compare */
+.lab11-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.lab11-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lab11-spark-wrap {
+  background: var(--bg-hero);
+  border: 0.6px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.lab11-spark-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+}
+.cmp12-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 820px) {
+  .lab11-grid,
+  .cmp12-grid {
+    grid-template-columns: 1fr;
+  }
+}
